@@ -132,7 +132,7 @@ export default function App() {
     setViewRequest({
       id: viewSeq.current,
       center: [island.lat, island.lon],
-      zoom: 13.2,
+      zoom: 13,
     });
     mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
