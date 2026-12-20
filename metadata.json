@@ -1,0 +1,6 @@
+{
+  "name": "여수공항 남쪽 유인도·무인도 지도",
+  "description": "여수공항 남쪽 여수시 관할 유인도 42개와 무인도 258개의 위치를 지도와 목록으로 보여주는 탐색 페이지입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
