@@ -91,7 +91,7 @@ export default function IslandMap({
     cands.forEach((c) => {
       const el = c.marker.getTooltip()?.getElement();
       if (!el) return;
-      const box = { x1: c.x - 2, y1: c.y - 2, x2: c.x + c.w + 2, y2: c.y + c.h + 2 };
+      const box = { x1: c.x - 4, y1: c.y - 3, x2: c.x + c.w + 4, y2: c.y + c.h + 3 };
       const hit = placed.some(
         (b) => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2),
       );
@@ -223,6 +223,14 @@ export default function IslandMap({
         onSelectRef.current(island);
       });
       marker.addTo(layer);
+      // the island name label is itself tappable (not only the small pin)
+      const labelEl = marker.getTooltip()?.getElement();
+      if (labelEl) {
+        labelEl.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          onSelectRef.current(island);
+        });
+      }
       markersRef.current.set(island.id, { marker, island });
     });
 
@@ -271,7 +279,7 @@ export default function IslandMap({
     if (viewRequest.bounds) {
       map.fitBounds(viewRequest.bounds, { padding: [28, 28], animate: true });
     } else if (viewRequest.center) {
-      const z = viewRequest.zoom ?? Math.max(map.getZoom(), 12.5);
+      const z = viewRequest.zoom ?? Math.max(map.getZoom(), 13);
       map.flyTo(viewRequest.center, z, { duration: 0.55 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
