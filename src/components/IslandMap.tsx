@@ -43,26 +43,60 @@ export default function IslandMap({
     const map = mapRef.current;
     if (!map) return;
     const zoom = map.getZoom();
+    const sel = selectedIdRef.current;
+
+    type Cand = {
+      marker: L.CircleMarker;
+      island: Island;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      pri: number;
+    };
+    const cands: Cand[] = [];
+
     markersRef.current.forEach(({ marker, island }) => {
       const el = marker.getTooltip()?.getElement();
       if (!el) return;
+      const isIn = island.kind === '유인도';
       const area = island.area_m2 ?? 0;
-      let show: boolean;
-      if (island.kind === '유인도') {
-        show = true;
-      } else if (island.id === selectedIdRef.current) {
-        show = true;
-      } else if (zoom >= 13.1) {
-        show = true;
-      } else if (zoom >= 11.6 && area >= 30000) {
-        show = true;
-      } else if (zoom >= 10.8 && area >= 150000) {
-        show = true;
-      } else {
-        show = false;
+      const isSel = island.id === sel;
+      el.classList.toggle('sel', isSel);
+
+      let gate: boolean;
+      if (isIn || isSel) gate = true;
+      else if (zoom >= 13.1) gate = true;
+      else if (zoom >= 11.6 && area >= 30000) gate = true;
+      else if (zoom >= 10.8 && area >= 150000) gate = true;
+      else gate = false;
+      if (!gate) {
+        el.classList.add('lbl-hidden');
+        return;
       }
-      el.classList.toggle('lbl-hidden', !show);
-      el.classList.toggle('sel', island.id === selectedIdRef.current);
+
+      const pt = map.latLngToContainerPoint(marker.getLatLng());
+      const off = isIn ? 8 : 5;
+      const w = island.name.length * (isIn ? 12.5 : 11) + 12;
+      const h = isIn ? 20 : 17;
+      let pri = (isIn ? 1e7 : 0) + area;
+      if (island.name === '거문도') pri += 2e7;
+      if (isSel) pri = 1e12;
+      cands.push({ marker, island, x: pt.x + off, y: pt.y - h / 2, w, h, pri });
+    });
+
+    // larger labels first; hide a label when it would overlap one already placed
+    cands.sort((a, b) => b.pri - a.pri);
+    const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+    cands.forEach((c) => {
+      const el = c.marker.getTooltip()?.getElement();
+      if (!el) return;
+      const box = { x1: c.x - 2, y1: c.y - 2, x2: c.x + c.w + 2, y2: c.y + c.h + 2 };
+      const hit = placed.some(
+        (b) => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2),
+      );
+      el.classList.toggle('lbl-hidden', hit);
+      if (!hit) placed.push(box);
     });
   };
 
@@ -141,6 +175,7 @@ export default function IslandMap({
 
     map.fitBounds(allBounds, { padding: [26, 26] });
     map.on('zoomend', applyLabelVisibility);
+    map.on('moveend', applyLabelVisibility);
 
     const resizeObserver = new ResizeObserver(() => {
       map.invalidateSize();
@@ -150,6 +185,7 @@ export default function IslandMap({
     return () => {
       resizeObserver.disconnect();
       map.off('zoomend', applyLabelVisibility);
+      map.off('moveend', applyLabelVisibility);
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
